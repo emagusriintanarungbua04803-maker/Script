@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Kalkulator Sederhana</title>
+  <style>
+    :root{font-family:system-ui,-apple-system,Segoe UI,Roboto,'Helvetica Neue',Arial;}
+    body{display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;background:linear-gradient(135deg,#f0f4ff,#fff);}
+    .calculator{width:340px;background:#ffffff;border-radius:14px;box-shadow:0 8px 30px rgba(16,24,40,0.12);padding:18px}
+    .display{height:64px;background:#f7f9fc;border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;justify-content:center;align-items:flex-end;overflow:hidden}
+    .display .small{font-size:14px;color:#6b7280;line-height:1}
+    .display .main{font-size:28px;font-weight:600;color:#0f172a;line-height:1}
+    .keys{margin-top:12px;display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+    button{height:56px;border-radius:10px;border:0;font-size:18px;cursor:pointer;box-shadow:0 2px 0 rgba(0,0,0,0.03)}
+    button.operator{background:#f0f9ff;color:#0369a1}
+    button.equals{background:#0369a1;color:#fff;grid-column:span 2}
+    button.clear{background:#fee2e2;color:#9b1c1c}
+    button.digit{background:#f8fafc;color:#0f172a}
+    button:active{transform:translateY(1px)}
+    .footer{margin-top:10px;text-align:center;color:#94a3b8;font-size:12px}
+    @media (max-width:380px){.calculator{width:92vw}}
+  </style>
+</head>
+<body>
+  <div class="calculator" role="application" aria-label="Kalkulator Sederhana">
+    <div class="display" id="display">
+      <div class="small" id="history">&nbsp;</div>
+      <div class="main" id="output">0</div>
+    </div>
+
+    <div class="keys">
+      <button class="clear" data-action="clear">C</button>
+      <button class="operator" data-action="back">⌫</button>
+      <button class="operator" data-value="%">%</button>
+      <button class="operator" data-value="/">÷</button>
+
+      <button class="digit" data-value="7">7</button>
+      <button class="digit" data-value="8">8</button>
+      <button class="digit" data-value="9">9</button>
+      <button class="operator" data-value="*">×</button>
+
+      <button class="digit" data-value="4">4</button>
+      <button class="digit" data-value="5">5</button>
+      <button class="digit" data-value="6">6</button>
+      <button class="operator" data-value="-">−</button>
+
+      <button class="digit" data-value="1">1</button>
+      <button class="digit" data-value="2">2</button>
+      <button class="digit" data-value="3">3</button>
+      <button class="operator" data-value="+">+</button>
+
+      <button class="digit" data-value="0" style="grid-column:span 2">0</button>
+      <button class="digit" data-value=".">.</button>
+      <button class="equals" data-action="equals">=</button>
+    </div>
+
+    <div class="footer">Gunakan tombol atau keyboard. Tekan Esc untuk bersih, Enter untuk =</div>
+  </div>
+
+  <script>
+    (function(){
+      const display = document.getElementById('output');
+      const history = document.getElementById('history');
+      let expr = '';
+
+      function safeEval(s){
+        // hanya izinkan angka, spasi, dan operator dasar
+        if(!/^[0-9\.\+\-\*\/\%\(\)\s]+$/.test(s)) throw new Error('Ekspresi tidak valid');
+        // ganti karakter visual pada tombol ke operator JS
+        return Function('return ('+s+')')();
+      }
+
+      function render(){
+        display.textContent = expr === '' ? '0' : expr;
+        history.textContent = '';
+      }
+
+      document.querySelectorAll('button').forEach(btn=>{
+        btn.addEventListener('click', ()=>{
+          const v = btn.getAttribute('data-value');
+          const action = btn.getAttribute('data-action');
+
+          if(action === 'clear') { expr = ''; render(); return }
+          if(action === 'back') { expr = expr.slice(0,-1); render(); return }
+          if(action === 'equals') {
+            try{
+              // treat percent: replace n% with (n/100)
+              const replaced = expr.replace(/(\d+\.?\d*)%/g, '($1/100)');
+              const result = safeEval(replaced);
+              history.textContent = expr + ' =';
+              expr = String(result);
+              display.textContent = expr;
+            }catch(e){
+              display.textContent = 'Error';
+            }
+            return;
+          }
+
+          // append values (digits or operators)
+          expr += v;
+          render();
+        })
+      })
+
+      // keyboard support
+      window.addEventListener('keydown', (e)=>{
+        if(e.key === 'Escape') { expr = ''; render(); return }
+        if(e.key === 'Enter') { document.querySelector('[data-action="equals"]').click(); e.preventDefault(); return }
+        if(e.key === 'Backspace'){ expr = expr.slice(0,-1); render(); return }
+        if(/^[0-9]$/.test(e.key)) { expr += e.key; render(); return }
+        if(['+','-','*','/','%','.','(',')'].includes(e.key)){ expr += e.key; render(); return }
+      })
+
+      render();
+    })();
+  </script>
+</body>
+</html>
